@@ -3,6 +3,7 @@
   "use strict";
 
   var page, params, navigation = 0, privateLocalPractice = false, offline;
+  var SECTION_SIZE = 12, MOCK_SIZE = 80;
   var fmt = new Intl.NumberFormat("ar-SA");
   var numAr = function (n) { return fmt.format(n); };
 
@@ -131,42 +132,91 @@
         document.getElementById("std-meta").textContent =
           numAr(qs.length) + " سؤالًا تدريبيًا · الوزن التدريبي " + numAr(std.weight_pct) + "٪";
 
-    
         var mode = params.get("mode") === "quiz" ? "quiz" : "study";
         var tabStudy = document.getElementById("tab-study");
         var tabQuiz = document.getElementById("tab-quiz");
-        function setMode(m) {
-          mode = m;
-          tabStudy.classList.toggle("active", m === "study");
-          tabQuiz.classList.toggle("active", m === "quiz");
-          tabStudy.setAttribute("aria-pressed", String(m === "study"));
-          tabQuiz.setAttribute("aria-pressed", String(m === "quiz"));
-          if (!qs.length) { document.getElementById("app").textContent = "لا تتوفر أسئلة لهذا المعيار حاليًا."; return; }
-          if (m === "study") renderStudy(std, qs, citations); else renderQuiz(std, qs, citations);
+        [[tabStudy, "study"], [tabQuiz, "quiz"]].forEach(function (tab) {
+          var active = tab[1] === mode;
+          tab[0].classList.toggle("active", active);
+          tab[0].setAttribute("aria-pressed", String(active));
+          tab[0].onclick = function () {
+            if (!active) location.hash = sectionRoute(sid, tab[1]);
+          };
+        });
+        var app = document.getElementById("app");
+        if (!qs.length) { app.textContent = "لا تتوفر أسئلة لهذا المعيار حاليًا."; return; }
+        var total = Math.ceil(qs.length / SECTION_SIZE);
+        var part = Number(params.get("part"));
+        if (!Number.isInteger(part) || part < 1 || part > total) {
+          renderSectionList(app, sid, mode, qs.length, total);
+          return;
         }
-        tabStudy.onclick = function () { setMode("study"); };
-        tabQuiz.onclick = function () { setMode("quiz"); };
-        setMode(mode);
+        var start = (part - 1) * SECTION_SIZE;
+        var section = qs.slice(start, start + SECTION_SIZE);
+        var heading = document.getElementById("part-heading");
+        heading.hidden = false;
+        var back = el("a", "crumb", "→ العودة إلى قائمة الأقسام");
+        back.href = sectionRoute(sid, mode);
+        heading.appendChild(back);
+        heading.appendChild(el("h2", null, "القسم " + numAr(part)));
+        heading.appendChild(el("p", "progress", questionRange(start + 1, start + section.length)));
+        if (mode === "quiz") renderQuiz(std, section, citations); else renderStudy(std, section, citations);
       });
     }).catch(function (e) { if (run === navigation) showError(e); });
+  }
+
+  function sectionRoute(sid, mode, part) {
+    return "#section?std=" + sid + (mode === "quiz" ? "&mode=quiz" : "") + (part ? "&part=" + part : "");
+  }
+
+  function questionRange(first, last) {
+    return "الأسئلة من " + numAr(first) + " إلى " + numAr(last);
+  }
+
+  function renderSectionList(app, sid, mode, count, total) {
+    app.replaceChildren();
+    var summary = el("div", "section-summary");
+    summary.appendChild(el("h2", null, mode === "quiz" ? "أقسام اختبار المعيار" : "أقسام المذاكرة"));
+    summary.appendChild(el("p", "progress", "اختر قسمًا للبدء. الأسئلة مرتبة، والقسم الأخير يضم الأسئلة المتبقية."));
+    app.appendChild(summary);
+    var list = el("ol", "section-list");
+    list.setAttribute("role", "list");
+    for (var part = 1; part <= total; part++) {
+      var first = (part - 1) * SECTION_SIZE + 1;
+      var last = Math.min(part * SECTION_SIZE, count);
+      var item = el("li");
+      var link = el("a", "section-row");
+      link.href = sectionRoute(sid, mode, part);
+      var label = el("span", "section-label");
+      label.appendChild(el("strong", null, "القسم " + numAr(part)));
+      label.appendChild(el("span", "progress", questionRange(first, last)));
+      link.appendChild(label);
+      var arrow = el("span", "section-arrow", "←");
+      arrow.setAttribute("aria-hidden", "true");
+      link.appendChild(arrow);
+      item.appendChild(link);
+      list.appendChild(item);
+    }
+    app.appendChild(list);
   }
 
   function renderStudy(std, qs, citations) {
     var app = document.getElementById("app");
     app.innerHTML = "";
-    var order = shuffle(qs).slice(0, 12).map(shuffleChoices);
+    var order = qs.map(shuffleChoices);
     var i = 0, score = 0;
     function step() {
       app.innerHTML = "";
       if (i >= order.length) {
         var s = el("div", "score");
-      s.tabIndex = -1;
+        s.tabIndex = -1;
         s.appendChild(el("div", "big", score + " / " + order.length));
         s.appendChild(el("div", null, "انتهت جلسة المذاكرة. أعد الجولة أو جرّب وضع الاختبار القصير."));
         var again = el("button", "primary", "إعادة الجلسة");
         again.onclick = function () { renderStudy(std, qs, citations); };
         s.appendChild(again);
         app.appendChild(s);
+        s.focus();
         return;
       }
       var q = order[i];
@@ -216,7 +266,7 @@
   function renderQuiz(std, qs, citations) {
     var app = document.getElementById("app");
     app.innerHTML = "";
-    var picked = shuffle(qs).slice(0, 12).map(shuffleChoices);
+    var picked = qs.map(shuffleChoices);
     var form = el("div");
     var inputs = [];
     var letters = ["أ", "ب", "ج", "د"];
@@ -291,10 +341,10 @@
   }
 
   /* ---------- الاختبار التجريبي التدريبي (موزون) ---------- */
-  function allocate(manifest, banks, n, mode) {
+  function allocate(manifest, banks, n) {
     var alloc = manifest.standards.map(function (s) {
       return { s: s, avail: visibleQuestions(banks[s.id].questions).length, n: 0,
-        quota: mode === "balanced" ? n / manifest.standards.length : n * s.weight_pct / 100 };
+        quota: n * s.weight_pct / 100 };
     });
     for (var i = 0; i < n; i++) {
       var cand = alloc.filter(function (a) { return a.n < a.avail; })
@@ -320,17 +370,15 @@
         var start = document.getElementById("start-mock");
         start.disabled = false;
         start.onclick = function () {
-          var n = parseInt(document.getElementById("mock-size").value, 10);
-          var mode = document.getElementById("mock-weights").value;
-          var alloc = allocate(manifest, banks, n, mode);
+          var alloc = allocate(manifest, banks, MOCK_SIZE);
           var picked = [];
           alloc.forEach(function (a) {
             shuffle(visibleQuestions(banks[a.s.id].questions)).slice(0, a.n).forEach(function (q) {
               picked.push({ q: shuffleChoices(q), std: a.s });
             });
           });
-          if (picked.length !== n) { document.getElementById("app").textContent = "لا تكفي الأسئلة المتاحة لهذا الحجم."; return; }
-          renderMock(shuffle(picked), alloc, mode, citations);
+          if (picked.length !== MOCK_SIZE) { document.getElementById("app").textContent = "لا تكفي الأسئلة المتاحة لهذا الحجم."; return; }
+          renderMock(shuffle(picked), alloc, citations);
           document.getElementById("app").focus();
           start.textContent = "ابدأ جولة جديدة";
         };
@@ -338,7 +386,7 @@
     }).catch(function (e) { if (run === navigation) showError(e); });
   }
 
-  function renderMock(picked, alloc, mode, citations) {
+  function renderMock(picked, alloc, citations) {
     var app = document.getElementById("app");
     app.innerHTML = "";
     var letters = ["أ", "ب", "ج", "د"];
@@ -385,7 +433,7 @@
       s.tabIndex = -1;
       s.appendChild(el("div", "big", score + " / " + inputs.length +
         "  (" + Math.round(100 * score / inputs.length) + "%)"));
-      app.insertBefore(s, app.children[1]);
+      app.prepend(s);
       // تفصيل حسب المعيار
       var table = el("table", "breakdown");
       var head = el("tr");
