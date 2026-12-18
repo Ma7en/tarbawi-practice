@@ -341,11 +341,6 @@
   function renderMock(picked, alloc, mode, citations) {
     var app = document.getElementById("app");
     app.innerHTML = "";
-    var intro = el("div", "notice");
-    intro.appendChild(el("strong", null, "اختبار تجريبي تدريبي"));
-    intro.appendChild(document.createTextNode(
-      mode === "weighted" ? "توزيع تقريبي حسب أوزان الدليل التجريبي، مع التقريب إلى أسئلة كاملة. هذه الجولة لا تمثل شكل الاختبار الرسمي الحالي." : "توزيع متقارب بين المعايير لأغراض المراجعة، وليس توزيعًا رسميًا."));
-    app.appendChild(intro);
     var letters = ["أ", "ب", "ج", "د"];
     var inputs = [];
     picked.forEach(function (p, qi) {
@@ -390,7 +385,6 @@
       s.tabIndex = -1;
       s.appendChild(el("div", "big", score + " / " + inputs.length +
         "  (" + Math.round(100 * score / inputs.length) + "%)"));
-      s.appendChild(el("div", null, "النتيجة تدريبية بحتة وليست تقديرًا لدرجة الاختبار الرسمي."));
       app.insertBefore(s, app.children[1]);
       // تفصيل حسب المعيار
       var table = el("table", "breakdown");
