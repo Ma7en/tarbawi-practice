@@ -24,17 +24,18 @@
 <template id="view-section">
 <section class="intro"><a class="crumb" href="#home">→ جميع المعايير</a><h1 id="std-title">تدريب المعيار</h1><p id="std-meta" aria-live="polite"></p></section>
 <div class="mode-bar" aria-label="وضع التدريب"><button id="tab-study" type="button" aria-pressed="false">مذاكرة مع شرح فوري</button><button id="tab-quiz" type="button" aria-pressed="false">اختبار المعيار</button></div>
+<div id="part-heading" class="section-context" hidden></div>
 <div id="app" tabindex="-1">جارٍ تحميل الأسئلة…</div>
 </template>
 <template id="view-mock">
-<section class="intro"><p class="eyebrow">تدريب على المجالات الثلاثة</p><h1>اختبار تجريبي</h1><p>اختر طول الجولة وطريقة توزيع الأسئلة. تظهر الإجابات مع الشرح بعد التصحيح.</p></section>
+<section class="intro"><p class="eyebrow">تدريب على المجالات الثلاثة</p><h1>اختبار تجريبي</h1><p>تظهر الإجابات مع الشرح بعد التصحيح.</p></section>
 
-<div class="card controls"><div><label for="mock-size">عدد الأسئلة</label><select id="mock-size"><option value="9">٩ أسئلة</option><option value="18" selected>١٨ سؤالًا</option><option value="30">٣٠ سؤالًا</option></select></div><div><label for="mock-weights">التوزيع</label><select id="mock-weights"><option value="weighted">تقريبي حسب أوزان الدليل</option><option value="balanced">متقارب بين المعايير</option></select></div><button id="start-mock" class="primary" type="button" disabled>ابدأ الاختبار</button></div>
+<div class="card controls"><div class="mock-details"><strong>٨٠ سؤالًا</strong><span class="progress">موزّعة تقريبًا حسب أوزان المعايير في الدليل</span></div><button id="start-mock" class="primary" type="button" disabled>ابدأ الاختبار</button></div>
 <div id="app" tabindex="-1"></div>
 </template>
 <template id="view-sources">
 <section class="intro"><p class="eyebrow">الرخصة المهنية للمعلمين · السعودية</p><h1>المرجع وطريقة الاستخدام</h1></section>
 <section class="card source-index"><p><a href="https://mhtwyat.com/wp-content/uploads/2022/11/دليل-التربوي-العام-1.pdf" target="_blank" rel="noopener noreferrer">نسخة PDF من الدليل لدى موقع مستضيف خارجي (تحتاج اتصالًا)</a></p></section>
-<section class="card source-index"><h2>كيف تتدرّب؟</h2><p>اختر معيارًا للمذاكرة مع الشرح الفوري أو للاختبار القصير. وفي الاختبار التجريبي، اختر ٩ أو ١٨ أو ٣٠ سؤالًا، مع توزيعها تقريبًا حسب الأوزان أو بالتساوي قدر الإمكان.</p></section>
+<section class="card source-index"><h2>كيف تتدرّب؟</h2><p>اختر معيارًا، ثم اختر قسمًا للمذاكرة مع الشرح الفوري أو لاختبار المعيار. كل قسم يضم ١٢ سؤالًا بالترتيب، والقسم الأخير يضم ما تبقّى. الاختبار التجريبي يضم ٨٠ سؤالًا موزّعة تقريبًا حسب أوزان المعايير.</p></section>
 </template>
 </body></html>
