@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="تدريب مستقل على اختبار الرخصة المهنية للمعلمين، التربوي العام">
+<title>بنك التربوي | تدريب الرخصة المهنية</title>
+<link rel="stylesheet" href="assets/styles.css">
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">انتقل إلى المحتوى</a>
+<header class="site-header"><div class="wrap">
+<div class="mast"><a class="brand" href="#home">بنك التربوي</a><span class="preview">نسخة تدريب محلية</span></div>
+<nav aria-label="التنقل الرئيسي" class="topnav"><a href="#home" id="nav-home">المعايير</a><a href="#mock" id="nav-mock">اختبار تجريبي</a><a href="#sources" id="nav-sources">المراجع</a></nav>
+</div></header>
+<main class="wrap" id="main" tabindex="-1"></main>
+<footer class="site-footer"><div class="wrap"><p id="source-note"></p><p>تدريب مستقل غير تابع لهيئة تقويم التعليم والتدريب. الأسئلة مؤلفة للتدريب وليست من الاختبار الفعلي.</p><details class="methodology"><summary>منهجية تصنيف المعايير</summary><p id="taxonomy-note"></p></details><small id="version-note"></small></div></footer>
+<template id="view-home">
+<section class="hero"><p class="eyebrow">الرخصة المهنية للمعلمين · السعودية</p><h1>تدرّب على التربوي العام</h1><p>ذاكر معيارًا معينًا مع شرح فوري، أو جرّب اختبارًا يجمع المجالات الثلاثة.</p><a class="btn primary" href="#mock">ابدأ اختبارًا تجريبيًا <span aria-hidden="true">←</span></a></section>
+<section aria-label="حالة بنك الأسئلة" class="summary"><p id="bank-total" aria-live="polite">جارٍ تحميل البنك…</p><p>اختر معيارًا للمذاكرة أو الاختبار القصير، أو ابدأ اختبارًا يجمع المعايير. تظهر الشروح فورًا في المذاكرة وبعد التصحيح في الاختبار. لا تُحفظ النتائج بعد مغادرة الجولة.</p></section>
+<div id="domains"></div>
+</template>
+<template id="view-section">
+<section class="intro"><a class="crumb" href="#home">→ جميع المعايير</a><h1 id="std-title">تدريب المعيار</h1><p id="std-meta" aria-live="polite"></p></section>
+<div class="mode-bar" aria-label="وضع التدريب"><button id="tab-study" type="button" aria-pressed="false">مذاكرة مع شرح فوري</button><button id="tab-quiz" type="button" aria-pressed="false">اختبار المعيار</button></div>
+<div id="app" tabindex="-1">جارٍ تحميل الأسئلة…</div>
+</template>
+<template id="view-mock">
+<section class="intro"><p class="eyebrow">تدريب على المجالات الثلاثة</p><h1>اختبار تجريبي</h1><p>اختر طول الجولة وطريقة توزيع الأسئلة. تظهر الإجابات مع الشرح بعد التصحيح.</p></section>
+<div class="notice"><strong>للتدريب فقط</strong> عدد الأسئلة هنا من اختيارك. الأوزان المرجعية من دليل ٢٠٢٠ التجريبي وليست تأكيدًا لصيغة الاختبار الحالية.</div>
+<div class="card controls"><div><label for="mock-size">عدد الأسئلة</label><select id="mock-size"><option value="9">٩ أسئلة</option><option value="18" selected>١٨ سؤالًا</option><option value="30">٣٠ سؤالًا</option></select></div><div><label for="mock-weights">التوزيع</label><select id="mock-weights"><option value="weighted">تقريبي حسب أوزان الدليل</option><option value="balanced">متقارب بين المعايير</option></select></div><button id="start-mock" class="primary" type="button" disabled>ابدأ الاختبار</button></div>
+<div id="app" tabindex="-1"></div>
+</template>
+<template id="view-sources">
+<section class="intro"><p class="eyebrow">الرخصة المهنية للمعلمين · السعودية</p><h1>المرجع وطريقة الاستخدام</h1><p>هذا تدريب مستقل. الأسئلة مؤلفة للتدريب، وليست أسئلة رسمية أو منقولة من الاختبار الفعلي.</p></section>
+<section class="card source-index"><h2>مرجع التصنيف والأوزان</h2><p>هيئة تقويم التعليم والتدريب، دليل المتقدم للاختبار التربوي العام للرخصة المهنية، النسخة التجريبية ١٤٤١هـ / ٢٠٢٠م. يوضح الشكل في ص. ٦ المجالات، ويعرض الجدول في ص. ٧ المعايير والأوزان. هذه الأوزان تقريبية للتدريب، ولا تؤكد عدد الأسئلة أو مدة الاختبار الحاليّين.</p><p><a href="https://mhtwyat.com/wp-content/uploads/2022/11/دليل-التربوي-العام-1.pdf" target="_blank" rel="noopener noreferrer">نسخة PDF من الدليل لدى موقع مستضيف خارجي (تحتاج اتصالًا)</a></p></section>
+<section class="card source-index"><h2>كيف تتدرّب؟</h2><p>اختر معيارًا، ثم المذاكرة للشرح الفوري أو الاختبار القصير لرؤية النتيجة بعد الإجابة. في الاختبار التجريبي يمكنك اختيار ٩ أو ١٨ أو ٣٠ سؤالًا وتوزيعها تقريبًا حسب أوزان الدليل أو بالتساوي قدر الإمكان. النتيجة تخص الجولة التدريبية فقط.</p></section>
+</template>
+</body></html>
