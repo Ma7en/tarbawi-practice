@@ -85,7 +85,6 @@
   /* ---------- الصفحة الرئيسية ---------- */
   function renderHome(manifest, banks) {
     var host = document.getElementById("domains");
-    var totalApproved = 0, totalTarget = 0;
     manifest.domains.forEach(function (dom) {
       var h = el("div", "domain-title");
       h.appendChild(el("h2", null, "المجال " + numAr(dom.id) + ": " + dom.name));
@@ -95,7 +94,6 @@
       dom.standards.forEach(function (sid) {
         var std = manifest.standards.filter(function (s) { return s.id === sid; })[0];
         var qs = visibleQuestions(banks[sid].questions);
-        totalApproved += qs.length; totalTarget += std.target_count;
         var a = el("a", "std-card");
         a.href = "#section?std=" + sid;
         var num = el("span", "num", numAr(sid));
@@ -111,11 +109,9 @@
       });
       host.appendChild(grid);
     });
-    document.getElementById("bank-total").textContent =
-      "يضم البنك حاليًا " + numAr(totalApproved) + " سؤالًا تدريبيًا في " + numAr(manifest.standards.length) + " معايير. الهدف " + numAr(totalTarget) + " سؤالًا.";
-    document.getElementById("source-note").textContent = manifest.source_note;
-    document.getElementById("taxonomy-note").textContent = manifest.taxonomy_note || "";
-    document.getElementById("version-note").textContent = "نسخة البنك: " + manifest.bank_version;
+
+    
+    
   }
 
   /* ---------- صفحة المعيار: مذاكرة أو اختبار قصير ---------- */
@@ -134,9 +130,8 @@
         document.getElementById("std-title").textContent = "المعيار " + numAr(sid) + ": " + std.name;
         document.getElementById("std-meta").textContent =
           numAr(qs.length) + " سؤالًا تدريبيًا · الوزن التدريبي " + numAr(std.weight_pct) + "٪";
-        document.getElementById("source-note").textContent = manifest.source_note;
-    document.getElementById("taxonomy-note").textContent = manifest.taxonomy_note || "";
-    document.getElementById("version-note").textContent = "نسخة البنك: " + manifest.bank_version;
+
+    
         var mode = params.get("mode") === "quiz" ? "quiz" : "study";
         var tabStudy = document.getElementById("tab-study");
         var tabQuiz = document.getElementById("tab-quiz");
@@ -320,9 +315,8 @@
         configureBank(manifest);
         var banks = {};
         manifest.standards.forEach(function (s, i) { banks[s.id] = arr[i]; });
-        document.getElementById("source-note").textContent = manifest.source_note;
-    document.getElementById("taxonomy-note").textContent = manifest.taxonomy_note || "";
-    document.getElementById("version-note").textContent = "نسخة البنك: " + manifest.bank_version;
+
+    
         var start = document.getElementById("start-mock");
         start.disabled = false;
         start.onclick = function () {
@@ -437,7 +431,7 @@
   }
 
   function showError(e) {
-    var app = document.getElementById("app") || document.getElementById("bank-total");
+    var app = document.getElementById("app");
     if (app) app.textContent = "حدث خطأ في تحميل البيانات: " + e.message;
   }
 
@@ -471,13 +465,6 @@
       initSection();
     } else if (page === "mock") {
       initMock();
-    } else if (page === "sources") {
-      fetchJSON("bank/manifest.json").then(function (manifest) {
-        if (run !== navigation) return;
-        document.getElementById("source-note").textContent = manifest.source_note;
-        document.getElementById("taxonomy-note").textContent = manifest.taxonomy_note || "";
-        document.getElementById("version-note").textContent = "نسخة البنك: " + manifest.bank_version;
-      });
     }
   }
   window.addEventListener("hashchange", route);
