@@ -151,6 +151,16 @@ button:disabled { opacity: .53; cursor: default; }
 .mode-bar { width: fit-content; max-width: 100%; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; margin: 12px 0; padding: 4px; border: 1px solid #dbe1f2; border-radius: 16px; background: #e9edf8; }
 .mode-bar button { color: var(--muted); border-color: transparent; background: transparent; }
 .mode-bar button.active { color: var(--indigo-deep); background: #fff; box-shadow: 0 2px 6px #26316218; }
+.section-summary, .section-context { margin: 16px 0 12px; }
+.section-summary h2, .section-context h2 { margin: 0; font-size: 1.12rem; }
+.section-summary p, .section-context p { margin: 4px 0 0; }
+.section-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.section-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 57px; padding: 7px clamp(12px, 3vw, 20px); border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow); text-decoration: none; }
+.section-row:hover { border-color: #9eabdf; background: #f9faff; }
+.section-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 16px; }
+.section-label strong { color: var(--indigo-deep); }
+.section-arrow { display: grid; place-items: center; flex: 0 0 30px; block-size: 30px; border-radius: 9px; background: var(--indigo-soft); color: var(--indigo-deep); font-weight: 800; }
+.mock-details strong { display: block; color: var(--indigo-deep); }
 .card, .score { padding: clamp(16px,3.2vw,28px); margin: 12px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 .card:focus, .score:focus { outline: 2px solid #3976d8; outline-offset: 2px; }
 #app:focus { outline-offset: 3px; }
@@ -250,7 +260,7 @@ button:disabled { opacity: .53; cursor: default; }
   .domain-title:nth-child(3), .std-grid:nth-child(4) { animation-delay: 35ms; }
   .domain-title:nth-child(5), .std-grid:nth-child(6) { animation-delay: 70ms; }
   #app > .card:first-child, #app > div:first-child > .card:first-child, .expl, .qnav { animation: reveal 230ms var(--ease) both; }
-  .topnav a, button, .btn, .std-card { transition: background-color 160ms, border-color 160ms, color 160ms, box-shadow 180ms, transform 180ms var(--ease); }
+  .topnav a, button, .btn, .std-card, .section-row { transition: background-color 160ms, border-color 160ms, color 160ms, box-shadow 180ms, transform 180ms var(--ease); }
   .std-card::after, .hero .btn span { transition: transform 180ms var(--ease); }
   button:not(:disabled):active, .btn:active { transform: translateY(1px); }
 }
@@ -272,6 +282,7 @@ button:disabled { opacity: .53; cursor: default; }
   "use strict";
 
   var page, params, navigation = 0, privateLocalPractice = false, offline;
+  var SECTION_SIZE = 12, MOCK_SIZE = 80;
   var fmt = new Intl.NumberFormat("ar-SA");
   var numAr = function (n) { return fmt.format(n); };
 
@@ -400,42 +411,91 @@ button:disabled { opacity: .53; cursor: default; }
         document.getElementById("std-meta").textContent =
           numAr(qs.length) + " سؤالًا تدريبيًا · الوزن التدريبي " + numAr(std.weight_pct) + "٪";
 
-    
         var mode = params.get("mode") === "quiz" ? "quiz" : "study";
         var tabStudy = document.getElementById("tab-study");
         var tabQuiz = document.getElementById("tab-quiz");
-        function setMode(m) {
-          mode = m;
-          tabStudy.classList.toggle("active", m === "study");
-          tabQuiz.classList.toggle("active", m === "quiz");
-          tabStudy.setAttribute("aria-pressed", String(m === "study"));
-          tabQuiz.setAttribute("aria-pressed", String(m === "quiz"));
-          if (!qs.length) { document.getElementById("app").textContent = "لا تتوفر أسئلة لهذا المعيار حاليًا."; return; }
-          if (m === "study") renderStudy(std, qs, citations); else renderQuiz(std, qs, citations);
+        [[tabStudy, "study"], [tabQuiz, "quiz"]].forEach(function (tab) {
+          var active = tab[1] === mode;
+          tab[0].classList.toggle("active", active);
+          tab[0].setAttribute("aria-pressed", String(active));
+          tab[0].onclick = function () {
+            if (!active) location.hash = sectionRoute(sid, tab[1]);
+          };
+        });
+        var app = document.getElementById("app");
+        if (!qs.length) { app.textContent = "لا تتوفر أسئلة لهذا المعيار حاليًا."; return; }
+        var total = Math.ceil(qs.length / SECTION_SIZE);
+        var part = Number(params.get("part"));
+        if (!Number.isInteger(part) || part < 1 || part > total) {
+          renderSectionList(app, sid, mode, qs.length, total);
+          return;
         }
-        tabStudy.onclick = function () { setMode("study"); };
-        tabQuiz.onclick = function () { setMode("quiz"); };
-        setMode(mode);
+        var start = (part - 1) * SECTION_SIZE;
+        var section = qs.slice(start, start + SECTION_SIZE);
+        var heading = document.getElementById("part-heading");
+        heading.hidden = false;
+        var back = el("a", "crumb", "→ العودة إلى قائمة الأقسام");
+        back.href = sectionRoute(sid, mode);
+        heading.appendChild(back);
+        heading.appendChild(el("h2", null, "القسم " + numAr(part)));
+        heading.appendChild(el("p", "progress", questionRange(start + 1, start + section.length)));
+        if (mode === "quiz") renderQuiz(std, section, citations); else renderStudy(std, section, citations);
       });
     }).catch(function (e) { if (run === navigation) showError(e); });
+  }
+
+  function sectionRoute(sid, mode, part) {
+    return "#section?std=" + sid + (mode === "quiz" ? "&mode=quiz" : "") + (part ? "&part=" + part : "");
+  }
+
+  function questionRange(first, last) {
+    return "الأسئلة من " + numAr(first) + " إلى " + numAr(last);
+  }
+
+  function renderSectionList(app, sid, mode, count, total) {
+    app.replaceChildren();
+    var summary = el("div", "section-summary");
+    summary.appendChild(el("h2", null, mode === "quiz" ? "أقسام اختبار المعيار" : "أقسام المذاكرة"));
+    summary.appendChild(el("p", "progress", "اختر قسمًا للبدء. الأسئلة مرتبة، والقسم الأخير يضم الأسئلة المتبقية."));
+    app.appendChild(summary);
+    var list = el("ol", "section-list");
+    list.setAttribute("role", "list");
+    for (var part = 1; part <= total; part++) {
+      var first = (part - 1) * SECTION_SIZE + 1;
+      var last = Math.min(part * SECTION_SIZE, count);
+      var item = el("li");
+      var link = el("a", "section-row");
+      link.href = sectionRoute(sid, mode, part);
+      var label = el("span", "section-label");
+      label.appendChild(el("strong", null, "القسم " + numAr(part)));
+      label.appendChild(el("span", "progress", questionRange(first, last)));
+      link.appendChild(label);
+      var arrow = el("span", "section-arrow", "←");
+      arrow.setAttribute("aria-hidden", "true");
+      link.appendChild(arrow);
+      item.appendChild(link);
+      list.appendChild(item);
+    }
+    app.appendChild(list);
   }
 
   function renderStudy(std, qs, citations) {
     var app = document.getElementById("app");
     app.innerHTML = "";
-    var order = shuffle(qs).slice(0, 12).map(shuffleChoices);
+    var order = qs.map(shuffleChoices);
     var i = 0, score = 0;
     function step() {
       app.innerHTML = "";
       if (i >= order.length) {
         var s = el("div", "score");
-      s.tabIndex = -1;
+        s.tabIndex = -1;
         s.appendChild(el("div", "big", score + " / " + order.length));
         s.appendChild(el("div", null, "انتهت جلسة المذاكرة. أعد الجولة أو جرّب وضع الاختبار القصير."));
         var again = el("button", "primary", "إعادة الجلسة");
         again.onclick = function () { renderStudy(std, qs, citations); };
         s.appendChild(again);
         app.appendChild(s);
+        s.focus();
         return;
       }
       var q = order[i];
@@ -485,7 +545,7 @@ button:disabled { opacity: .53; cursor: default; }
   function renderQuiz(std, qs, citations) {
     var app = document.getElementById("app");
     app.innerHTML = "";
-    var picked = shuffle(qs).slice(0, 12).map(shuffleChoices);
+    var picked = qs.map(shuffleChoices);
     var form = el("div");
     var inputs = [];
     var letters = ["أ", "ب", "ج", "د"];
@@ -560,10 +620,10 @@ button:disabled { opacity: .53; cursor: default; }
   }
 
   /* ---------- الاختبار التجريبي التدريبي (موزون) ---------- */
-  function allocate(manifest, banks, n, mode) {
+  function allocate(manifest, banks, n) {
     var alloc = manifest.standards.map(function (s) {
       return { s: s, avail: visibleQuestions(banks[s.id].questions).length, n: 0,
-        quota: mode === "balanced" ? n / manifest.standards.length : n * s.weight_pct / 100 };
+        quota: n * s.weight_pct / 100 };
     });
     for (var i = 0; i < n; i++) {
       var cand = alloc.filter(function (a) { return a.n < a.avail; })
@@ -589,17 +649,15 @@ button:disabled { opacity: .53; cursor: default; }
         var start = document.getElementById("start-mock");
         start.disabled = false;
         start.onclick = function () {
-          var n = parseInt(document.getElementById("mock-size").value, 10);
-          var mode = document.getElementById("mock-weights").value;
-          var alloc = allocate(manifest, banks, n, mode);
+          var alloc = allocate(manifest, banks, MOCK_SIZE);
           var picked = [];
           alloc.forEach(function (a) {
             shuffle(visibleQuestions(banks[a.s.id].questions)).slice(0, a.n).forEach(function (q) {
               picked.push({ q: shuffleChoices(q), std: a.s });
             });
           });
-          if (picked.length !== n) { document.getElementById("app").textContent = "لا تكفي الأسئلة المتاحة لهذا الحجم."; return; }
-          renderMock(shuffle(picked), alloc, mode, citations);
+          if (picked.length !== MOCK_SIZE) { document.getElementById("app").textContent = "لا تكفي الأسئلة المتاحة لهذا الحجم."; return; }
+          renderMock(shuffle(picked), alloc, citations);
           document.getElementById("app").focus();
           start.textContent = "ابدأ جولة جديدة";
         };
@@ -607,7 +665,7 @@ button:disabled { opacity: .53; cursor: default; }
     }).catch(function (e) { if (run === navigation) showError(e); });
   }
 
-  function renderMock(picked, alloc, mode, citations) {
+  function renderMock(picked, alloc, citations) {
     var app = document.getElementById("app");
     app.innerHTML = "";
     var letters = ["أ", "ب", "ج", "د"];
@@ -654,7 +712,7 @@ button:disabled { opacity: .53; cursor: default; }
       s.tabIndex = -1;
       s.appendChild(el("div", "big", score + " / " + inputs.length +
         "  (" + Math.round(100 * score / inputs.length) + "%)"));
-      app.insertBefore(s, app.children[1]);
+      app.prepend(s);
       // تفصيل حسب المعيار
       var table = el("table", "breakdown");
       var head = el("tr");
@@ -755,17 +813,18 @@ button:disabled { opacity: .53; cursor: default; }
 <template id="view-section">
 <section class="intro"><a class="crumb" href="#home">→ جميع المعايير</a><h1 id="std-title">تدريب المعيار</h1><p id="std-meta" aria-live="polite"></p></section>
 <div class="mode-bar" aria-label="وضع التدريب"><button id="tab-study" type="button" aria-pressed="false">مذاكرة مع شرح فوري</button><button id="tab-quiz" type="button" aria-pressed="false">اختبار المعيار</button></div>
+<div id="part-heading" class="section-context" hidden></div>
 <div id="app" tabindex="-1">جارٍ تحميل الأسئلة…</div>
 </template>
 <template id="view-mock">
-<section class="intro"><p class="eyebrow">تدريب على المجالات الثلاثة</p><h1>اختبار تجريبي</h1><p>اختر طول الجولة وطريقة توزيع الأسئلة. تظهر الإجابات مع الشرح بعد التصحيح.</p></section>
+<section class="intro"><p class="eyebrow">تدريب على المجالات الثلاثة</p><h1>اختبار تجريبي</h1><p>تظهر الإجابات مع الشرح بعد التصحيح.</p></section>
 
-<div class="card controls"><div><label for="mock-size">عدد الأسئلة</label><select id="mock-size"><option value="9">٩ أسئلة</option><option value="18" selected>١٨ سؤالًا</option><option value="30">٣٠ سؤالًا</option></select></div><div><label for="mock-weights">التوزيع</label><select id="mock-weights"><option value="weighted">تقريبي حسب أوزان الدليل</option><option value="balanced">متقارب بين المعايير</option></select></div><button id="start-mock" class="primary" type="button" disabled>ابدأ الاختبار</button></div>
+<div class="card controls"><div class="mock-details"><strong>٨٠ سؤالًا</strong><span class="progress">موزّعة تقريبًا حسب أوزان المعايير في الدليل</span></div><button id="start-mock" class="primary" type="button" disabled>ابدأ الاختبار</button></div>
 <div id="app" tabindex="-1"></div>
 </template>
 <template id="view-sources">
 <section class="intro"><p class="eyebrow">الرخصة المهنية للمعلمين · السعودية</p><h1>المرجع وطريقة الاستخدام</h1></section>
 <section class="card source-index"><p><a href="https://mhtwyat.com/wp-content/uploads/2022/11/دليل-التربوي-العام-1.pdf" target="_blank" rel="noopener noreferrer">نسخة PDF من الدليل لدى موقع مستضيف خارجي (تحتاج اتصالًا)</a></p></section>
-<section class="card source-index"><h2>كيف تتدرّب؟</h2><p>اختر معيارًا للمذاكرة مع الشرح الفوري أو للاختبار القصير. وفي الاختبار التجريبي، اختر ٩ أو ١٨ أو ٣٠ سؤالًا، مع توزيعها تقريبًا حسب الأوزان أو بالتساوي قدر الإمكان.</p></section>
+<section class="card source-index"><h2>كيف تتدرّب؟</h2><p>اختر معيارًا، ثم اختر قسمًا للمذاكرة مع الشرح الفوري أو لاختبار المعيار. كل قسم يضم ١٢ سؤالًا بالترتيب، والقسم الأخير يضم ما تبقّى. الاختبار التجريبي يضم ٨٠ سؤالًا موزّعة تقريبًا حسب أوزان المعايير.</p></section>
 </template>
 </body></html>
